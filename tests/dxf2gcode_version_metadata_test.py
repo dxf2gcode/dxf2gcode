@@ -196,6 +196,39 @@ class TestCheckoutProvenance(unittest.TestCase):
         self.assertFalse(saved.dirty)
         self.assertEqual(saved.revision, info.revision)
 
+    def test_git_archive_export_subst_provides_provenance_without_git(self):
+        import zipfile
+        (self.root / ".gitattributes").write_text(
+            "source/dxf2gcode/_git_archive.py export-subst\n", encoding="utf-8")
+        shutil.copy2(SOURCE / "dxf2gcode/_git_archive.py",
+                     self.package / "_git_archive.py")
+        self.git("add", ".gitattributes", "source/dxf2gcode/_git_archive.py")
+        self.git("commit", "-m", "test(meta): enable export-subst")
+        expected = self.info()
+        archive_zip = self.root / "exported.zip"
+        self.git("archive", "--format=zip", "-o", str(archive_zip), "HEAD")
+        extracted = self.root / "extracted"
+        with zipfile.ZipFile(archive_zip) as archive:
+            archive.extractall(extracted)
+        exported_package = extracted / "source" / "dxf2gcode"
+        with patch.object(subprocess, "run", side_effect=AssertionError("Git called")):
+            archived = metadata.get_version_info(exported_package, "1.2.3")
+        self.assertEqual(archived.origin, "archive")
+        self.assertEqual(archived.revision, expected.revision)
+        self.assertEqual(archived.branch, "develop")
+        self.assertEqual(archived.commit_date, expected.commit_date)
+        self.assertIsNone(archived.dirty)
+        wheel_metadata = self.root / "wheel-from-zip" / metadata.METADATA_FILE
+        built = metadata.write_build_metadata(wheel_metadata, exported_package, "1.2.3")
+        self.assertEqual(built.origin, "build")
+        self.assertEqual(built.revision, expected.revision)
+        self.assertEqual(built.branch, "develop")
+        self.assertEqual(metadata._parse_archive_refs("tag: develop-ci-12345"), "develop")
+        self.assertEqual(metadata._parse_archive_refs("tag: v2.0.0"), "v2.0.0")
+        self.assertEqual(metadata._parse_archive_refs("origin/main"), "main")
+        self.assertIsNone(metadata._parse_archive_refs("$Format:%D$"))
+        self.assertIsNone(metadata._parse_archive_refs(""))
+
 
 class TestVersionPresentation(unittest.TestCase):
     def test_html_escapes_branch_names_and_distinguishes_dirty_state(self):
@@ -219,7 +252,7 @@ class TestVersionPresentation(unittest.TestCase):
         self.assertIn("No active branch", version_details_html(detached))
         unknown = version_details_html(metadata.VersionInfo("1.2.3"))
         self.assertNotIn("No active branch", unknown)
-        self.assertIn("Not available", unknown)
+        self.assertIn("Commit unknown", unknown)
 
     def test_compiled_catalogs_contain_every_new_label(self):
         from dxf2gcode.presentation.qt.qt_compat.QtCore import QTranslator

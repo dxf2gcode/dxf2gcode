@@ -115,11 +115,27 @@ def exercise_panel(window, app, folder):
     assert tuple(source_layer.shapes) == members
     panel.undo()
     assert panel.binding.project.to_dict() == before_assignment
-    item = panel.tree.topLevelItem(0).child(0)
+    step_root = panel.tree.topLevelItem(0)
+    assert step_root.checkState(1) == Qt.CheckState.Checked
+    item = step_root.child(0)
     saved = panel.binding.project.to_dict()
     item.setCheckState(1, Qt.CheckState.Unchecked)
     app.processEvents()
     assert not panel.binding.project.steps[0].entries[0].enabled
+    expected_step_state = (Qt.CheckState.PartiallyChecked if len(panel.binding.project.steps[0].entries) > 1
+                           else Qt.CheckState.Unchecked)
+    assert panel.tree.topLevelItem(0).checkState(1) == expected_step_state
+    # Toggling the step master checkbox updates all entries in that step and supports undo.
+    panel.tree.topLevelItem(0).setCheckState(1, Qt.CheckState.Checked)
+    app.processEvents()
+    assert all(e.enabled for e in panel.binding.project.steps[0].entries)
+    assert panel.tree.topLevelItem(0).checkState(1) == Qt.CheckState.Checked
+    panel.tree.topLevelItem(0).setCheckState(1, Qt.CheckState.Unchecked)
+    app.processEvents()
+    assert not any(e.enabled for e in panel.binding.project.steps[0].entries)
+    assert panel.tree.topLevelItem(0).checkState(1) == Qt.CheckState.Unchecked
+    panel.undo()
+    panel.undo()
     panel.undo()
     assert panel.binding.project.to_dict() == saved
     item = panel.tree.topLevelItem(0).child(0)
@@ -127,6 +143,16 @@ def exercise_panel(window, app, folder):
     item.setCheckState(2, Qt.CheckState.Unchecked if current else Qt.CheckState.Checked)
     app.processEvents()
     assert panel.binding.project.steps[0].entries[0].optimize != current
+    panel.tree.topLevelItem(0).setCheckState(2, Qt.CheckState.Checked)
+    app.processEvents()
+    assert all(e.optimize for e in panel.binding.project.steps[0].entries)
+    assert panel.tree.topLevelItem(0).checkState(2) == Qt.CheckState.Checked
+    panel.tree.topLevelItem(0).setCheckState(2, Qt.CheckState.Unchecked)
+    app.processEvents()
+    assert not any(e.optimize for e in panel.binding.project.steps[0].entries)
+    assert panel.tree.topLevelItem(0).checkState(2) == Qt.CheckState.Unchecked
+    panel.undo()
+    panel.undo()
     panel.undo()
     assert panel.binding.project.to_dict() == saved
     assert panel.buttons['undo'].isEnabled() == bool(panel.commands.undo_stack)

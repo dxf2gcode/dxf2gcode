@@ -33,10 +33,16 @@ eine D2G-Datei mit einem rechnergebundenen Autorenpfad zum Download anzubieten.
 ### Ansicht und feste Werkzeugleiste (24.11.2026)
 
 Im aktuellen Quellstand schaltet das Würfelsymbol **Raumansicht** in der
-Gruppe **Ansicht** auf 3D. Fehlt es, unter Optionen/Konfiguration in den
-allgemeinen Einstellungen **3D-Ansicht mit VisPy (Neustart erforderlich)**
-aktivieren und neu starten. Der Renderer benötigt PyQt6 und VisPy; bei einem
-Startfehler bleibt die 2D-Ansicht erhalten. Quellen:
+Gruppe **Ansicht** auf 3D. Der Wechsel zwischen **Draufsicht** und
+**Raumansicht** animiert die Kamera in beide Richtungen über eine gemeinsame
+Übergangslogik ([VisPy-Ansicht](../../source/dxf2gcode/presentation/qt/vispy_view.py)).
+Im Reiter **Bearbeitung** besitzen auch die übergeordneten Schritt-Zeilen
+Tristate-Checkboxen für **Export** und **Optimieren**, um alle Einträge eines
+Schritts gemeinsam umzuschalten ([Bearbeitungspanel](../../source/dxf2gcode/presentation/qt/machining_panel.py)).
+Fehlt das 3D-Symbol, unter Optionen/Konfiguration in den allgemeinen
+Einstellungen **3D-Ansicht mit VisPy (Neustart erforderlich)** aktivieren und
+neu starten. Der Renderer benötigt PyQt6 und VisPy; bei einem Startfehler
+bleibt die 2D-Ansicht erhalten. Quellen:
 [Ansichtsleiste](../../source/dxf2gcode/presentation/qt/view_comparison.py),
 [Konfigurationsfelder](../../source/dxf2gcode/presentation/qt/configuration_widgets.py).
 

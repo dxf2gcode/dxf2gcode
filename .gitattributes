@@ -1,1 +1,2 @@
 .githooks/* text eol=lf
+source/dxf2gcode/_git_archive.py export-subst

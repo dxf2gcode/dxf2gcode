@@ -4,12 +4,14 @@ This module deliberately has no Qt or build-tool dependencies. Git is used
 only for a verified source checkout, never for an installed application.
 """
 
+import ast
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from importlib import resources
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from time import monotonic
@@ -18,6 +20,7 @@ from typing import Optional
 from dxf2gcode._version import __version__
 
 METADATA_FILE = "_build_metadata.json"
+ARCHIVE_FILE = "_git_archive.py"
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,61 @@ def _read_build_info(package_dir, version, use_resources):
         return None
 
 
+def _parse_archive_refs(refs):
+    if not refs or refs.startswith("$"):
+        return None
+    tags = []
+    branches = []
+    for raw in refs.split(","):
+        token = raw.strip()
+        if not token or token == "HEAD":
+            continue
+        if token.startswith("HEAD -> "):
+            target = token[len("HEAD -> "):].strip()
+            if target:
+                return target
+        elif token.startswith("tag: "):
+            tag = token[len("tag: "):].strip()
+            if tag:
+                tags.append(tag)
+        else:
+            branch = token[len("origin/"):] if token.startswith("origin/") else token
+            if branch and branch != "HEAD":
+                branches.append(branch)
+    if branches:
+        return branches[0]
+    if tags:
+        return "develop" if tags[0].startswith("develop-ci-") else tags[0]
+    return None
+
+
+def _read_archive_info(package_dir, version, use_resources):
+    try:
+        if use_resources:
+            text = resources.files("dxf2gcode").joinpath(ARCHIVE_FILE).read_text(encoding="utf-8")
+        else:
+            text = (package_dir / ARCHIVE_FILE).read_text(encoding="utf-8")
+        module = ast.parse(text)
+        values = {}
+        for node in module.body:
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1 and
+                    isinstance(node.targets[0], ast.Name) and
+                    isinstance(node.value, ast.Constant) and
+                    isinstance(node.value.value, str)):
+                values[node.targets[0].id] = node.value.value
+        revision = values.get("ARCHIVE_REVISION", "")
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            return None
+        commit_date = values.get("ARCHIVE_COMMIT_DATE") or None
+        if commit_date is not None and commit_date.startswith("$"):
+            commit_date = None
+        branch = _parse_archive_refs(values.get("ARCHIVE_REFS", ""))
+        return VersionInfo(version, revision=revision, branch=branch,
+                           commit_date=commit_date, origin="archive")
+    except (OSError, SyntaxError, ValueError, TypeError):
+        return None
+
+
 def get_version_info(package_dir=None, version=None):
     """Return current checkout data or saved build data, with honest fallbacks."""
     use_resources = package_dir is None
@@ -113,6 +171,7 @@ def get_version_info(package_dir=None, version=None):
         # saved "clean" status from an earlier build.
         return _checkout_info(package_dir, version) or VersionInfo(version)
     return (_read_build_info(package_dir, version, use_resources) or
+            _read_archive_info(package_dir, version, use_resources) or
             VersionInfo(version))
 
 

@@ -43,9 +43,11 @@ The **Optimize** checkbox is separate from the **Export** checkbox. It does
 not exclude a shape from a normal export. Do not use contour selection as an
 export filter: enabled, unselected contours are included too.
 
-Step rows also have an order. Normal export processes enabled operations
-step by step in tree order. Changing step order can change tool changes and
-travel. Original DXF-layer membership stays unchanged.
+Step rows also have an order and carry tristate **Export** and **Optimize**
+checkboxes for toggling all entries in that step at once. Normal export
+processes enabled operations step by step in tree order. Changing step order
+can change tool changes and travel. Original DXF-layer membership stays
+unchanged.
 
 ## Start points and directions
 

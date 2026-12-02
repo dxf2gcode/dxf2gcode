@@ -52,8 +52,10 @@ selecting original geometry does not choose an editing context automatically.
 - An enabled operation is included in export. Use its **Export** checkbox in
   **Machining**; Entities and Layers have no export checkboxes.
 - Clicking **Export** or **Optimize** changes the checkbox while keeping the
-  current selection. Right-click a column or its heading to enable or disable
-  all checkboxes in that column. Undo takes back the whole change in one step.
+  current selection. Step rows provide tristate **Export** and **Optimize**
+  checkboxes that toggle all entries in that step together. Right-click a
+  column or its heading to enable or disable all checkboxes in that column.
+  Undo takes back the whole change in one step.
 - A disabled operation is excluded even if selected. Original geometry without
   any machining assignment has no export; enabled operations can export without
   being selected.
@@ -69,8 +71,9 @@ for the separate order, display and optimization controls.
 ## Navigate the drawing
 
 When available, VisPy starts in **Spatial view**. Drag with the left mouse button
-to rotate and use the wheel to zoom. **Top view** animates to the fixed editing
-view. Both views show the same XYZ toolpaths. In the top view, drag to select
+to rotate and use the wheel to zoom. Switching between **Top view** and
+**Spatial view** animates smoothly between the fixed editing view and the
+spatial camera. Both views show the same XYZ toolpaths. In the top view, drag to select
 original contours, use **Ctrl** to toggle them, or use **Shift** and drag to pan.
 Right-click opens the contour commands in both views. Use the top view to set
 the workpiece zero or contour start point at the clicked location, or to draw

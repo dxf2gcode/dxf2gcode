@@ -242,6 +242,8 @@ class MachiningPanel(QWidget):
         self.generation = 0
         self.busy = False
         self.context = None
+        self.entry_items = {}
+        self.step_items = {}
         layout = QVBoxLayout(self)
         bar = QToolBar(self)
         bar.setIconSize(QtCore.QSize(18, 18))
@@ -462,6 +464,7 @@ class MachiningPanel(QWidget):
         self.modifiers.groups, self.modifiers.nodes = [], {}
         self.tree.clear()
         self.entry_items = {}
+        self.step_items = {}
         tree_items = {}
         project = self.binding.project
         for step in project.steps:
@@ -471,6 +474,8 @@ class MachiningPanel(QWidget):
             root = QTreeWidgetItem(self.tree, ['%s · %s · T%d' % (step.name, self.kind_text(step.kind), tool.tool_nr)])
             root.setToolTip(0, '%s · Ø%s' % (root.text(0), format_number(tool.tool_diameter, project.units)))
             root.setData(0, ROLE, ('step', step.id))
+            root.setFlags(root.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            self.step_items[step.id] = root
             tree_items[('step', step.id)] = root
             for entry in step.entries:
                 if isinstance(entry, LiteralAction):
@@ -499,6 +504,7 @@ class MachiningPanel(QWidget):
                     font = item.font(0)
                     font.setBold(True)
                     item.setFont(0, font)
+            self._sync_step_checkboxes(root, step)
             root.setExpanded(expanded.get(root.data(0, ROLE), True))
             root.setSelected(step.id in selected)
         unassigned = list(self.binding.unassigned)
@@ -850,20 +856,56 @@ class MachiningPanel(QWidget):
             self.execute(lambda: self.commands.update_entries(
                 [entry.id], start=tuple(float(value) for value in dialog.result)))
 
+    @staticmethod
+    def _group_check_state(values):
+        if not values:
+            return None
+        if all(values):
+            return Qt.CheckState.Checked
+        if not any(values):
+            return Qt.CheckState.Unchecked
+        return Qt.CheckState.PartiallyChecked
+
+    def _sync_step_checkboxes(self, item, step):
+        export_state = self._group_check_state([entry.enabled for entry in step.entries])
+        if export_state is None:
+            item.setData(1, Qt.ItemDataRole.CheckStateRole, None)
+        else:
+            item.setCheckState(1, export_state)
+        optimize_state = self._group_check_state(
+            [entry.optimize for entry in step.entries if isinstance(entry, MachiningOperation)])
+        if optimize_state is None:
+            item.setData(2, Qt.ItemDataRole.CheckStateRole, None)
+        else:
+            item.setCheckState(2, optimize_state)
+
     def checked(self, item, column):
         if self.busy or column not in (1, 2) or item.data(column, Qt.ItemDataRole.CheckStateRole) is None:
             return
         kind, identity = item.data(0, ROLE)
-        if kind == 'entry':
-            key = 'enabled' if column == 1 else 'optimize'
-            value = item.checkState(column) == Qt.CheckState.Checked
-            commands = self.commands
-            # Finish Qt's checkbox event before refreshing the project view.
-            def apply_checked():
-                if self.commands is commands:
-                    self.execute(lambda: commands.update_entries([identity], keep_selection=True, **{key: value}),
-                                 checkbox_only=True)
-            QtCore.QTimer.singleShot(0, apply_checked)
+        if kind not in ('entry', 'step'):
+            return
+        key = 'enabled' if column == 1 else 'optimize'
+        value = item.checkState(column) == Qt.CheckState.Checked
+        commands = self.commands
+        # Finish Qt's checkbox event before refreshing the project view.
+        def apply_checked():
+            if self.commands is not commands or self.binding is None:
+                return
+            if kind == 'entry':
+                ids = [identity]
+            else:
+                step = next((s for s in self.binding.project.steps if s.id == identity), None)
+                if step is None:
+                    return
+                ids = [entry.id for entry in step.entries
+                       if hasattr(entry, key) and getattr(entry, key) != value]
+                if not ids:
+                    self.refresh_checkboxes()
+                    return
+            self.execute(lambda: commands.update_entries(ids, keep_selection=True, **{key: value}),
+                         checkbox_only=True)
+        QtCore.QTimer.singleShot(0, apply_checked)
 
     def refresh_checkboxes(self):
         with QtCore.QSignalBlocker(self.tree):
@@ -872,6 +914,10 @@ class MachiningPanel(QWidget):
                 item.setCheckState(1, Qt.CheckState.Checked if entry.enabled else Qt.CheckState.Unchecked)
                 if isinstance(entry, MachiningOperation):
                     item.setCheckState(2, Qt.CheckState.Checked if entry.optimize else Qt.CheckState.Unchecked)
+            for step in self.binding.project.steps:
+                step_item = self.step_items.get(step.id)
+                if step_item is not None:
+                    self._sync_step_checkboxes(step_item, step)
         self.buttons['undo'].setEnabled(bool(self.commands.undo_stack))
         self.buttons['redo'].setEnabled(bool(self.commands.redo_stack))
         self.show_parameters()

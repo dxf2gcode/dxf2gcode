@@ -51,6 +51,13 @@ environment. Old date-based versions sort above 2.0.0 under Python version
 ordering. Use a fresh environment or explicitly select the chosen wheel when
 migrating, rather than assuming an unqualified upgrade chooses it.
 
+Prepared release assets (`.whl`, `.tar.gz` and `.msi`) carry the published
+package version (for example `2.0.0.dev17` or `2.0.0`) and build provenance.
+GitHub's automatically attached **Source code (zip / tar.gz)** links and
+**Download ZIP** archives are raw repository exports: they keep the checked-in
+base version `2.0.0.dev0`, while embedding the exported commit and branch or
+tag for the About dialog.
+
 ## Linux installer and older releases
 
 The separate [Linux Installer](https://github.com/dxf2gcode/dxf2gcode_installer)

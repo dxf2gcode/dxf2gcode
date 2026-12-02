@@ -354,7 +354,9 @@ class ViewComparison(QtCore.QObject):
         self.panel.modifiers.close_dimension_editor()
         if animate and key == 'plane' and renderer.animate_top():
             return
-        renderer.cancel_top_transition()
+        if animate and key == 'spatial' and renderer.animate_spatial():
+            return
+        renderer.cancel_view_transition()
         if key == 'spatial' and self.panel.modifiers.mode:
             self.panel.modifiers.set_mode(False)
         renderer.set_spatial(key == 'spatial')
@@ -415,7 +417,7 @@ class ViewComparison(QtCore.QObject):
 
     def fit(self):
         if self.renderer is not None:
-            self.renderer.finish_top_transition()
+            self.renderer.cancel_view_transition()
             self.renderer.fit()
         elif getattr(self.window, 'canvas_scene', None) is not None:
             self.window.canvas.autoscale()

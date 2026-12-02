@@ -2,6 +2,28 @@
 
 Stand: **15.11.2026** (ältere Prüfergebnisse behalten ihren jeweiligen Stand).
 
+## Raumansichts-Animation, Schritt-Checkboxen und Archiv-Provenienz (02.12.2026)
+
+In VisPy nutzt der Wechsel zwischen Draufsicht und Raumansicht in beide
+Richtungen eine gemeinsame Kamera-Übergangsanimation. Im Bearbeitungsbaum
+tragen nicht-leere Schritt-Zeilen Tristate-Checkboxen für **Export** und
+**Optimieren**, die aus den Unterelementen abgeleitet werden und alle Einträge
+des Schritts in einem Undo-fähigen Befehl umschalten. Exportierte Git-Archive
+(`Download ZIP` / `Source code`) erhalten über `export-subst` in
+[`_git_archive.py`](../../source/dxf2gcode/_git_archive.py) Commit- und
+Branch-/Tag-Metadaten; ohne jede Commit-Provenienz zeigt der Info-Dialog
+`Commit unbekannt` statt `Nicht verfügbar` (Deutsch, Französisch, Russisch
+aktualisiert und kompiliert). Redaktionshinweise stehen unter
+[Oberfläche](../documentation-notes/interface-import-projects.md) und
+[Downloads und Versionen](../documentation-notes/downloads-and-versions.md).
+
+**Prüfung:** Fokussierte Unittests in `dxf2gcode_version_metadata_test.py`
+(einschließlich `git archive`-Export und Katalogprüfung),
+`dxf2gcode_machining_panel_test.py` (Tristate- und Undo-Verhalten auf
+Schritt-Ebene) und `dxf2gcode_view_scene_test.py` sowie strikter
+Zensical-Dokumentationsbuild und Pre-Commit-Fast-Suite unter Windows bestanden.
+Noch keine gesonderte Paket-, Debian-/Linux- oder physische Maschinenabnahme.
+
 ## Früher Hinweis zum An-/Abfahrtradius (26.11.2026)
 
 Die Bearbeitungsmaske prüft den wirksamen An-/Abfahrtradius bei Bogenmodi

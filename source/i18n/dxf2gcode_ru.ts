@@ -4249,8 +4249,8 @@ Skipped Geometries</source>
     <name>VersionInfo</name>
     <message><source>Version:</source><translation>Версия:</translation></message>
     <message>
-        <source>Not available</source>
-        <translation>Недоступно</translation>
+        <source>Commit unknown</source>
+        <translation>Коммит неизвестен</translation>
     </message>
     <message>
         <source>No active branch</source>

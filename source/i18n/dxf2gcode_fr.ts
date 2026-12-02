@@ -3993,8 +3993,8 @@ La longueur doit être supérieure à la tolérance</translation>
     <name>VersionInfo</name>
     <message><source>Version:</source><translation>Version :</translation></message>
     <message>
-        <source>Not available</source>
-        <translation>Indisponible</translation>
+        <source>Commit unknown</source>
+        <translation>Commit inconnu</translation>
     </message>
     <message>
         <source>No active branch</source>

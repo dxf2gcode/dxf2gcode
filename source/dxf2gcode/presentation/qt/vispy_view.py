@@ -315,14 +315,16 @@ class VispyView(QWidget, ViewInteraction):
         # the orbit camera at elevation 90°, so both depth tests agree.
         self.plane_camera = scene.cameras.PanZoomCamera(aspect=1, up='-z')
         self.view.camera = self.camera
-        self.top_transition = QtCore.QVariantAnimation(self)
-        self.top_transition.setStartValue(0.)
-        self.top_transition.setEndValue(1.)
-        self.top_transition.setDuration(400)
-        self.top_transition.setEasingCurve(QtCore.QEasingCurve.Type.InOutCubic)
-        self.top_transition.valueChanged.connect(self._animate_top_frame)
-        self.top_transition.finished.connect(self.finish_top_transition)
-        self._top_start = None
+        self.view_transition = QtCore.QVariantAnimation(self)
+        self.view_transition.setStartValue(0.)
+        self.view_transition.setEndValue(1.)
+        self.view_transition.setDuration(400)
+        self.view_transition.setEasingCurve(QtCore.QEasingCurve.Type.InOutCubic)
+        self.view_transition.valueChanged.connect(self._animate_view_frame)
+        self.view_transition.finished.connect(self._finish_view_transition)
+        self._view_start = None
+        self._view_target = None
+        self._view_to_spatial = None
         self.labels = ViewLabels(self, self.canvas.native)
         self.labels.show()
         self.scale_bar = ScaleBar()
@@ -376,7 +378,7 @@ class VispyView(QWidget, ViewInteraction):
         self.redraw()
 
     def set_spatial(self, spatial):
-        self.cancel_top_transition()
+        self.cancel_view_transition()
         if spatial == self.spatial:
             return
         self.context_press = None
@@ -390,13 +392,23 @@ class VispyView(QWidget, ViewInteraction):
                 self.fitted.add(spatial)
         self.redraw()
 
+    def _top_down_pose(self):
+        """Orbit-camera state equivalent to the current plane camera view."""
+        width, height = self.view.size
+        rect = self.plane_camera.rect
+        center = (*rect.center, self.spatial_camera.center[2])
+        scale = max(rect.width/width, rect.height/height)*min(width, height)
+        return {'center': center, 'scale_factor': scale,
+                'elevation': 90., 'azimuth': 0., 'roll': 0.}
+
     def animate_top(self):
         """Move the current orbit camera to the fixed view before handing off."""
         width, height = self.view.size
         if not self.spatial or min(width, height) <= 0 or not self.snapshot.paths:
             return False
-        if self._top_start is not None:
-            return True
+        if self._view_start is not None:
+            return not self._view_to_spatial
+        self.cancel_view_transition()
         if False not in self.fitted:
             bounds = self.scene_bounds()
             if not bounds:
@@ -406,39 +418,86 @@ class VispyView(QWidget, ViewInteraction):
             self.plane_camera.rect = (left-.08*w, bottom-.08*h, 1.16*w, 1.16*h)
             self.fitted.add(False)
         self.press = None
-        self._top_start = self.spatial_camera.get_state()
-        self.top_transition.start()
+        self._view_start = self.spatial_camera.get_state()
+        self._view_target = self._top_down_pose()
+        self._view_to_spatial = False
+        self.view_transition.start()
         return True
 
-    def _animate_top_frame(self, progress):
-        start = self._top_start
-        if start is None:
+    def animate_spatial(self):
+        """Move the fixed top-down view back to the orbit camera with animation."""
+        width, height = self.view.size
+        if self.spatial or min(width, height) <= 0 or not self.snapshot.paths:
+            return False
+        if self._view_start is not None:
+            return self._view_to_spatial
+        self.press = None
+        self._view_start = self._top_down_pose()
+        self._view_target = self.spatial_camera.get_state()
+        self._view_to_spatial = True
+        # Switch to the orbit camera now so it renders during the animation.
+        self.context_press = None
+        self.selection_band.set_outline(QtCore.QRect())
+        self.spatial = True
+        self.update_tools()
+        self.camera = self.spatial_camera
+        self.view.camera = self.camera
+        self.spatial_camera.set_state(self._view_start)
+        self.view_transition.start()
+        return True
+
+    def _animate_view_frame(self, progress):
+        start, target = self._view_start, self._view_target
+        if start is None or target is None:
             return
         width, height = self.view.size
         if min(width, height) <= 0:
             return
-        rect = self.plane_camera.rect
-        center = (*rect.center, start['center'][2])
-        scale = max(rect.width/width, rect.height/height)*min(width, height)
         def lerp(a, b):
             return a+(b-a)*progress
-        def straighten(angle):
-            return lerp((angle+180.) % 360.-180., 0.)
+        def unwind(a, b):
+            diff = (b - a + 180.) % 360. - 180.
+            return a + diff * progress
         self.spatial_camera.set_state(
-            center=tuple(lerp(a, b) for a, b in zip(start['center'], center)),
-            scale_factor=lerp(start['scale_factor'], scale),
-            elevation=lerp(start['elevation'], 90.), azimuth=straighten(start['azimuth']),
-            roll=straighten(start['roll']))
+            center=tuple(lerp(a, b) for a, b in zip(start['center'], target['center'])),
+            scale_factor=lerp(start['scale_factor'], target['scale_factor']),
+            elevation=lerp(start['elevation'], target['elevation']),
+            azimuth=unwind(start['azimuth'], target['azimuth']),
+            roll=unwind(start['roll'], target['roll']))
         self.labels.update()
 
-    def cancel_top_transition(self):
-        if self._top_start is not None:
-            self.top_transition.stop()
-            self.spatial_camera.set_state(self._top_start)
-            self._top_start = None
+    def cancel_view_transition(self):
+        if self._view_start is None:
+            return
+        self.view_transition.stop()
+        if self._view_to_spatial:
+            # Already on orbit camera, settle at target.
+            self.spatial_camera.set_state(self._view_target)
+        else:
+            # Still on orbit camera before hand-off, restore original.
+            self.spatial_camera.set_state(self._view_start)
+        self._view_start = None
+        self._view_target = None
+        self._view_to_spatial = None
 
-    def finish_top_transition(self):
-        if self._top_start is not None:
+    def _finish_view_transition(self):
+        if self._view_start is None:
+            return
+        if self._view_to_spatial:
+            self.spatial_camera.set_state(self._view_target)
+            self._view_start = None
+            self._view_target = None
+            self._view_to_spatial = None
+            if True not in self.fitted:
+                if self.fit():
+                    self.fitted.add(True)
+            self.redraw()
+        else:
+            # Restore orbit camera to its original state before switching away.
+            self.spatial_camera.set_state(self._view_start)
+            self._view_start = None
+            self._view_target = None
+            self._view_to_spatial = None
             self.set_spatial(False)
 
     def set_display_filters(self, selected_only, show_retracts):
@@ -745,7 +804,7 @@ class VispyView(QWidget, ViewInteraction):
             self.press = None
             return True
         kind = event.type()
-        if self._top_start is not None and kind in (QtCore.QEvent.Type.MouseButtonPress,
+        if self._view_start is not None and kind in (QtCore.QEvent.Type.MouseButtonPress,
                 QtCore.QEvent.Type.MouseButtonRelease, QtCore.QEvent.Type.MouseButtonDblClick,
                 QtCore.QEvent.Type.MouseMove, QtCore.QEvent.Type.Wheel):
             return True
@@ -809,7 +868,7 @@ class VispyView(QWidget, ViewInteraction):
         self.canvas.render(size=(1, 1))
 
     def dispose(self):
-        self.cancel_top_transition()
+        self.cancel_view_transition()
         self.timer.stop()
         self._projections.clear()
         self._dash_cache = None, {}

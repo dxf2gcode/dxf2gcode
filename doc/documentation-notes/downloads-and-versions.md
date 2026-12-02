@@ -51,6 +51,13 @@ Die Anwenderanleitung soll vor allem diese Entscheidungen erklären:
   ausdrücklich gewählte Wheel-Datei vorsehen.
 - Download-Herkunft anhand `release-manifest.json`, Dateiname und Infofenster
   erklären; `SHA256SUMS` dient zur Kontrolle der übertragenen Dateien.
+  Vorbereitete Release-Assets (`.whl`, `.tar.gz`, `.msi`) tragen die konkrete
+  Release-Version (`2.0.0.devN` bzw. `2.0.0`) über `_build_metadata.json`;
+  automatisch von GitHub erzeugte Quellarchive (`Download ZIP`, `Source code`)
+  behalten `2.0.0.dev0`, liefern aber über `export-subst` in
+  [`_git_archive.py`](../../source/dxf2gcode/_git_archive.py) Commit und
+  Branch/Tag statt eines unklaren Fehlers (`Commit unbekannt` nur ohne jede
+  Provenienz).
 - Develop behält zehn erfolgreiche Stände, PR-Testpakete sieben Tage;
   stabile Releases bleiben erhalten. Links aus dem README übernehmen.
 

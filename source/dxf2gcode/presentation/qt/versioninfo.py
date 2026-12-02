@@ -9,7 +9,7 @@ from dxf2gcode.presentation.qt.qt_compat import QtCore
 
 def version_details_html(info=None):
     info = get_version_info() if info is None else info
-    unavailable = QtCore.QCoreApplication.translate("VersionInfo", "Not available")
+    unavailable = QtCore.QCoreApplication.translate("VersionInfo", "Commit unknown")
     detached = QtCore.QCoreApplication.translate("VersionInfo", "No active branch")
     parts = [info.version]
     if info.revision:
