@@ -77,6 +77,7 @@ class MachiningCommands:
         self.redo_stack = []
         self.target_choices = {}
         self.tab_length = None
+        self.auto_enable_export = 'never'
 
     def _state(self):
         return deepcopy(self.binding.project), dict(self.binding.active_operations), self.selection
@@ -257,6 +258,8 @@ class MachiningCommands:
             cloned = deepcopy(entry)
             if copy:
                 cloned.id = new_id()
+            if self.auto_enable_export in ('on_assignment', 'on_edit') and (source is not target or copy):
+                cloned.enabled = True
             inserted.append(cloned)
             if isinstance(entry, MachiningOperation):
                 old, _, old_tool = project.resolve(source, entry)
@@ -434,6 +437,8 @@ class MachiningCommands:
                     target = groups[key]
                 if compensation is not None or target_kind == 'drill':
                     entry.overrides['cut_cor'] = compensation if compensation is not None else 40
+                if self.auto_enable_export in ('on_assignment', 'on_edit'):
+                    entry.enabled = True
                 try:
                     validate_target(self.binding, project, target, entry, source.kind)
                 except ValueError as error:
@@ -470,6 +475,9 @@ class MachiningCommands:
             for source, entries in groups.values():
                 old_tool = project.tools[source.tool_id]
                 if old_tool == definition:
+                    if self.auto_enable_export in ('on_assignment', 'on_edit'):
+                        for entry in entries:
+                            entry.enabled = True
                     continue
                 before = {entry.id: project.resolve(source, entry)[0] for entry in entries}
                 target = self._matching_target(project, source, source.kind, tool_id)
@@ -483,6 +491,8 @@ class MachiningCommands:
                         project.steps.insert(project.steps.index(source)+1, target)
                 for entry in entries:
                     validate_target(self.binding, project, target, entry, source.kind)
+                    if self.auto_enable_export in ('on_assignment', 'on_edit'):
+                        entry.enabled = True
                     after = project.resolve(target, entry)[0]
                     delta = {key: (before[entry.id].get(key), after.get(key))
                              for key in before[entry.id].keys() | after.keys()
@@ -496,7 +506,45 @@ class MachiningCommands:
             return MachiningChange('tool', tuple(differences), identities)
         return self.perform('tool', change)
 
+    def assign_mode_to_shapes(self, shapes, default_tool, kind=None, compensation=None, names=None):
+        """Create active operations for unassigned shapes directly from a mode/compensation action."""
+        shapes = tuple(shapes)
+        if not shapes or ((kind is None and compensation is None) or
+                kind not in (None, 'contour', 'pocket', 'drill') or compensation not in (None, 40, 41, 42)):
+            raise ValueError('Invalid machining mode')
+        target_kind = kind or 'contour'
+        def change(project):
+            target = next((step for step in project.steps if step.kind == target_kind), None)
+            if target is None:
+                tool_id = _register_tool(project, default_tool) if isinstance(default_tool, ToolSettings) else default_tool
+                layers = {shape.parentLayer.name for shape in shapes if getattr(shape, 'parentLayer', None) is not None}
+                base = next(iter(layers)) if len(layers) == 1 else (names or {}).get(target_kind, target_kind)
+                target = MachiningStep(new_id(), base, target_kind, tool_id, default_step_values(project))
+                project.steps.append(target)
+            assigned = self._assign(project, shapes, target)
+            if compensation is not None or target_kind == 'drill':
+                cut_cor = compensation if compensation is not None else 40
+                errors = []
+                for entry in target.entries:
+                    if entry.id in assigned and isinstance(entry, MachiningOperation):
+                        entry.overrides['cut_cor'] = cut_cor
+                        try:
+                            validate_target(self.binding, project, target, entry, None)
+                        except ValueError as error:
+                            errors.append(str(error))
+                if errors:
+                    raise ValueError('\n'.join(errors))
+            return MachiningChange('mode', selection=tuple(assigned))
+        return self.perform('mode', change)
+
     def update_entries(self, identities, overrides=None, *, keep_selection=False, **state):
+        auto_enable = (
+            'enabled' not in state and (
+                (self.auto_enable_export == 'on_edit' and (
+                    bool(overrides) or 'clockwise' in state or 'start' in state))
+                or (self.auto_enable_export == 'on_assignment' and 'cut_cor' in (overrides or {}))
+            )
+        )
         def change(project):
             for step, entry in self.entries(project, identities):
                 if overrides is not None and isinstance(entry, MachiningOperation):
@@ -509,6 +557,8 @@ class MachiningCommands:
                     if key not in ('enabled', 'optimize', 'clockwise', 'start') or not hasattr(entry, key):
                         raise ValueError('Invalid operation setting')
                     setattr(entry, key, value)
+                if auto_enable and isinstance(entry, MachiningOperation):
+                    entry.enabled = True
                 if isinstance(entry, MachiningOperation):
                     # Only explicit corrections clear a preserved conflict.
                     if 'cut_cor' in (overrides or {}) and entry.legacy_conflict:
@@ -548,6 +598,8 @@ class MachiningCommands:
                 point = list(entry.start)
                 point[coordinate] = value
                 entry.start = tuple(point)
+                if self.auto_enable_export == 'on_edit':
+                    entry.enabled = True
             return MachiningChange('parameters', selection=tuple(identities))
         return self.perform('parameters', change)
 

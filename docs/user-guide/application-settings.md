@@ -70,6 +70,7 @@ profiles and loaded projects can have different values.
 | Show disabled paths / entry tool circle | On / On |
 | Show export order by default / split imported lines | Off / Off |
 | When opening a new DXF | Create operations without cutter compensation |
+| Automatically enable export for disabled contours | Never (manual or when assigning unassigned geometry) |
 | `Cutter_Compensation.done_by_machine` | `True` |
 | Retraction / safety margin / workpiece top | `15 / 3 / 0 mm` |
 | Infeed / final depth | `-1.5 / -3 mm` |
@@ -85,13 +86,17 @@ Tool 1 supplies the initial tool values; imported layer identifiers and saved
 project/contour settings can override them. See
 [Machining parameters](machining-parameters.md) for selection scope and reset rules.
 
-Under **Milling → When opening a new DXF**, choose whether to create
-operations with automatic cutter compensation, create them without
-compensation, or import geometry only. In geometry-only mode, contours appear
-under **Unassigned** in the machining tree and can be added to a step using
-**Create…**. Imported `BREAKS:` regions are retained. Saved projects restore
-their stored operations, and direct command-line exports use the existing
-command-line import behavior.
+Under **Milling → When opening a new DXF**, choose whether to create active or
+disabled operations (with or without automatic cutter compensation), or import
+geometry only. In geometry-only mode, contours appear under **Unassigned** in
+the machining tree and can be added to a step using **Create…**, **Assign
+machining…**, or directly via the context menu's machining-kind and cutter
+compensation (`G40`/`G41`/`G42`) actions. **Automatically enable export for
+disabled contours** controls whether assigning a step, tool, machining kind or
+compensation — or any machining edit to selected contours — automatically
+re-enables a disabled contour's export checkbox. Imported `BREAKS:` regions are
+retained. Saved projects restore their stored operations, and direct
+command-line exports use the existing command-line import behavior.
 
 ## Tool table and project snapshots
 

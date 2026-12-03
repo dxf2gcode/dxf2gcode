@@ -1988,6 +1988,34 @@ Nach dem Schließen des Konfigurationsfensters startet DXF2GCODE mit einem leere
         <translation>Nur Geometrie importieren</translation>
     </message>
     <message>
+        <source>Create disabled operations with automatic cutter compensation</source>
+        <translation>Deaktivierte Bearbeitungen mit automatischer Fräserradiuskorrektur anlegen</translation>
+    </message>
+    <message>
+        <source>Create disabled operations without cutter compensation</source>
+        <translation>Deaktivierte Bearbeitungen ohne Fräserradiuskorrektur anlegen</translation>
+    </message>
+    <message>
+        <source>Automatically enable export for disabled contours:</source>
+        <translation>Export deaktivierter Konturen automatisch aktivieren:</translation>
+    </message>
+    <message>
+        <source>Never (manual or when assigning unassigned geometry)</source>
+        <translation>Nie (manuell oder beim Zuweisen unzugeordneter Geometrie)</translation>
+    </message>
+    <message>
+        <source>When assigning step, tool, kind or compensation</source>
+        <translation>Beim Zuweisen von Schritt, Werkzeug, Bearbeitungsart oder Korrektur</translation>
+    </message>
+    <message>
+        <source>On any machining edit to selected contours</source>
+        <translation>Bei jeder Bearbeitungsänderung an ausgewählten Konturen</translation>
+    </message>
+    <message>
+        <source>Controls whether assigning or editing a disabled contour automatically enables its export checkbox.</source>
+        <translation>Legt fest, ob das Zuweisen oder Bearbeiten einer deaktivierten Kontur ihr Export-Kontrollkästchen automatisch aktiviert.</translation>
+    </message>
+    <message>
         <source>Applies when opening a new DXF. Saved projects restore their own operations.</source>
         <translation>Gilt beim Öffnen einer neuen DXF. Gespeicherte Projekte stellen ihre eigenen Bearbeitungen wieder her.</translation>
     </message>

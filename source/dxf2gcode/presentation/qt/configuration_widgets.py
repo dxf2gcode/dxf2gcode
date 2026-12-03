@@ -70,7 +70,14 @@ def build_application_config_widgets(config):
             ("dxf_import_mode", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "When opening a new DXF:")), item_labels={
                 "with_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create operations with automatic cutter compensation")),
                 "without_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create operations without cutter compensation")),
+                "disabled_with_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create disabled operations with automatic cutter compensation")),
+                "disabled_without_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create disabled operations without cutter compensation")),
                 "geometry_only": tr(QT_TRANSLATE_NOOP('MyConfig', "Import geometry only")),
+            })),
+            ("auto_enable_export", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Automatically enable export for disabled contours:")), item_labels={
+                "never": tr(QT_TRANSLATE_NOOP('MyConfig', "Never (manual or when assigning unassigned geometry)")),
+                "on_assignment": tr(QT_TRANSLATE_NOOP('MyConfig', "When assigning step, tool, kind or compensation")),
+                "on_edit": tr(QT_TRANSLATE_NOOP('MyConfig', "On any machining edit to selected contours")),
             })),
             ("machine_type", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Machine type:")), item_labels={
                 "milling": tr(QT_TRANSLATE_NOOP('MyConfig', "Milling")), "lathe": tr(QT_TRANSLATE_NOOP('MyConfig', "Lathe")),
@@ -232,6 +239,7 @@ def build_application_config_widgets(config):
         ('General', 'live_update_export_route'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Show the export connections and keep them up to date after changes.')),
         ('General', 'split_line_segments'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Used when importing DXF line segments. Saved projects retain their own import settings.')),
         ('General', 'dxf_import_mode'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Applies when opening a new DXF. Saved projects restore their own operations.')),
+        ('General', 'auto_enable_export'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Controls whether assigning or editing a disabled contour automatically enables its export checkbox.')),
         ('General', 'machine_type'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Applies the machine type to the current drawing and saves it for new sessions. The drawing is rebuilt without restarting the application.')),
         ('Route_Optimisation', 'default_TSP'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Initial optimization permission for new contours. Existing contour permissions are not reset by opening this dialog.')),
     }

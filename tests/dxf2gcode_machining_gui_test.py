@@ -129,7 +129,9 @@ def worker():
         assert window.load()
         assert window.d2g.machining_drawing is not binding
         panel = window.machining_panel
-        for mode in ('with_compensation', 'without_compensation', 'geometry_only'):
+        for mode in ('with_compensation', 'without_compensation',
+                     'disabled_with_compensation', 'disabled_without_compensation',
+                     'geometry_only'):
             g.config.var_dict['General']['dxf_import_mode'] = mode
             g.config.update_config()
             window.filename = str(path)
@@ -142,6 +144,14 @@ def worker():
                            for shape in panel.unassigned)
                 empty_project = folder / 'geometry-only.d2g'
                 empty_project.write_text(window.d2g.export_current(), encoding='utf-8')
+                # Direct mode/compensation assignment on unassigned contour creates an active operation.
+                assert panel.assign_mode_to_unassigned((panel.unassigned[0],), compensation=41)
+                assert len(panel.binding.project.steps) == 1
+                created = panel.binding.project.steps[0].entries[0]
+                assert created.enabled and created.overrides.get('cut_cor') == 41
+                assert len(panel.unassigned) == 1
+                panel.undo()
+                assert not panel.binding.project.steps and len(panel.unassigned) == 2
                 def accept_step(dialog):
                     assert any(hasattr(combo.currentData(), 'tool_nr')
                                for combo in dialog.findChildren(QComboBox))
@@ -153,10 +163,41 @@ def worker():
             else:
                 codes = {project.resolve(step, entry)[0]['cut_cor']
                          for step in project.steps for entry in step.entries}
-                if mode == 'with_compensation':
+                enabled_states = {entry.enabled for step in project.steps for entry in step.entries}
+                if mode in ('with_compensation', 'disabled_with_compensation'):
                     assert codes and codes <= {41, 42}
                 else:
                     assert codes == {40}
+                if mode.startswith('disabled_'):
+                    assert enabled_states == {False}
+                else:
+                    assert enabled_states == {True}
+        # Verify auto_enable_export modes ('never', 'on_assignment', 'on_edit').
+        g.config.var_dict['General']['dxf_import_mode'] = 'disabled_without_compensation'
+        g.config.var_dict['General']['auto_enable_export'] = 'never'
+        g.config.update_config()
+        window.filename = str(path)
+        assert window.load()
+        first_id = panel.binding.project.steps[0].entries[0].id
+        assert not panel.binding.project.steps[0].entries[0].enabled
+        assert panel.change_operation_mode([first_id], compensation=41)
+        assert not panel.binding.project.steps[0].entries[0].enabled
+        g.config.var_dict['General']['auto_enable_export'] = 'on_assignment'
+        g.config.update_config()
+        assert panel.execute(lambda: panel.commands.update_entries([first_id], {'axis3_mill_depth': -2.5}))
+        assert not panel.binding.project.steps[0].entries[0].enabled
+        assert panel.change_operation_mode([first_id], compensation=42)
+        assert panel.binding.project.steps[0].entries[0].enabled
+        panel.undo()
+        assert not panel.binding.project.steps[0].entries[0].enabled
+        g.config.var_dict['General']['auto_enable_export'] = 'on_edit'
+        g.config.update_config()
+        assert panel.execute(lambda: panel.commands.update_entries([first_id], {'axis3_mill_depth': -3.5}))
+        assert panel.binding.project.steps[0].entries[0].enabled
+        panel.undo()
+        assert not panel.binding.project.steps[0].entries[0].enabled
+        g.config.var_dict['General']['auto_enable_export'] = 'never'
+        g.config.update_config()
         window.loadProject(str(project_path))
         assert panel.binding.project.steps[0].entries[0].id == operation_id
         g.config.var_dict['General']['dxf_import_mode'] = 'with_compensation'

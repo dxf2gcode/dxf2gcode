@@ -1961,6 +1961,34 @@ Après la fermeture de la configuration, DXF2GCODE redémarrera avec une fenêtr
         <translation>Importer uniquement la géométrie</translation>
     </message>
     <message>
+        <source>Create disabled operations with automatic cutter compensation</source>
+        <translation>Créer des opérations désactivées avec compensation automatique d'outil</translation>
+    </message>
+    <message>
+        <source>Create disabled operations without cutter compensation</source>
+        <translation>Créer des opérations désactivées sans compensation d'outil</translation>
+    </message>
+    <message>
+        <source>Automatically enable export for disabled contours:</source>
+        <translation>Activer automatiquement l'export des contours désactivés :</translation>
+    </message>
+    <message>
+        <source>Never (manual or when assigning unassigned geometry)</source>
+        <translation>Jamais (manuel ou lors de l'affectation d'une géométrie non affectée)</translation>
+    </message>
+    <message>
+        <source>When assigning step, tool, kind or compensation</source>
+        <translation>Lors de l'affectation d'étape, outil, type ou compensation</translation>
+    </message>
+    <message>
+        <source>On any machining edit to selected contours</source>
+        <translation>Lors de toute modification d'usinage des contours sélectionnés</translation>
+    </message>
+    <message>
+        <source>Controls whether assigning or editing a disabled contour automatically enables its export checkbox.</source>
+        <translation>Détermine si l'affectation ou la modification d'un contour désactivé active automatiquement sa case d'export.</translation>
+    </message>
+    <message>
         <source>Applies when opening a new DXF. Saved projects restore their own operations.</source>
         <translation>S’applique à l’ouverture d’un nouveau DXF. Les projets enregistrés restaurent leurs propres opérations.</translation>
     </message>

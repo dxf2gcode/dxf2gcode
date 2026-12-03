@@ -366,13 +366,14 @@ class MachiningPanel(QWidget):
         if total and len(sizes) == 2:
             splitter.setSizes([preferred, max(1, total-preferred)])
 
-    def attach(self, *, geometry_only=False):
+    def attach(self, *, geometry_only=False, disabled_on_import=False):
         """Migrate after the original model is built, before machining input."""
         binding = self.window.d2g.machining_drawing
         if binding is None:
             self.window.TreeHandler.updateExportOrder(True)
             binding = MachiningDrawing.capture(self.window.layerContents, g.config,
-                                              geometry_only=geometry_only)
+                                              geometry_only=geometry_only,
+                                              disabled_on_import=disabled_on_import)
             self.window.d2g.machining_drawing = binding
             if not isinstance(self.window.layerContents, Layers):
                 self.window.layerContents = Layers(self.window.layerContents)
@@ -605,6 +606,7 @@ class MachiningPanel(QWidget):
     def execute(self, callback, *, checkbox_only=False):
         from dxf2gcode.application.tab_regions import configured_tab_length
         self.commands.tab_length = configured_tab_length(g.config.var_dict, self.binding.project.units)
+        self.commands.auto_enable_export = g.config.var_dict['General'].get('auto_enable_export', 'never')
         self.commands.target_choices = {}
         try:
             while True:
@@ -1318,17 +1320,25 @@ class MachiningPanel(QWidget):
             identities.append(selected)
         return identities
 
-    def add_machining_actions(self, menu, identities, canvas_style=False):
+    def default_step_tool(self):
+        if self.binding.project.tools:
+            return next(iter(self.binding.project.tools))
+        number = next(iter(g.config.vars.Tool_Parameters))
+        return self.profile_tool(int(number), g.config.vars.Tool_Parameters[number])
+
+    def add_machining_actions(self, menu, identities, canvas_style=False, unassigned=()):
         """Shared actions for the machining tree and the drawing context menu."""
         pairs = self.commands.entries(self.binding.project, identities)
-        eligible = bool(pairs) and all(isinstance(entry, MachiningOperation) and
-                                      step.kind in ('contour', 'pocket', 'drill') for step, entry in pairs)
+        unassigned = () if pairs else tuple(s for s in unassigned if not s.parentLayer.isBreakLayer())
+        eligible = ((bool(pairs) and all(isinstance(entry, MachiningOperation) and
+                                         step.kind in ('contour', 'pocket', 'drill') for step, entry in pairs))
+                    or bool(unassigned))
         before_modes = len(menu.actions())
         for kind, source in (('contour', None), ('pocket', 'Pocket Mill'), ('drill', 'Drill Bore')):
             if canvas_style:
                 if kind == 'contour':
                     continue
-                if eligible and not any(step.kind == kind for step, entry in pairs):
+                if pairs and eligible and not any(step.kind == kind for step, entry in pairs):
                     from dxf2gcode.application.machining_actions import validate_target
                     try:
                         for step, entry in pairs:
@@ -1336,16 +1346,31 @@ class MachiningPanel(QWidget):
                             validate_target(self.binding, self.binding.project, replace(step, kind=kind), candidate, step.kind)
                     except ValueError:
                         continue
+                elif unassigned:
+                    if kind == 'pocket' and (
+                            self.binding.project.configuration['General']['machine_type'] != 'milling'
+                            or self.binding.project.configuration['Cutter_Compensation']['done_by_machine']
+                            or any(getattr(s, 'type', None) == 'Hole' or not s.closed for s in unassigned)):
+                        continue
+                    if kind == 'drill' and any(
+                            getattr(s, 'type', None) != 'Hole' and not (
+                                s.geos and all(getattr(geo, 'type', None) == 'ArcGeo' for geo in s.geos))
+                            for s in unassigned):
+                        continue
             text = self.kind_text(kind) if source is None else QtCore.QCoreApplication.translate('MyDropDownMenu', source)
             action = menu.addAction(text)
             action.setData(('kind', kind))
             action.setCheckable(True)
-            active = eligible and all(step.kind == kind for step, entry in pairs)
+            active = bool(pairs) and eligible and all(step.kind == kind for step, entry in pairs)
             action.setChecked(active)
             action.setEnabled(eligible)
             # Clicking a checked pocket/drilling action returns to contour mode.
-            action.triggered.connect(lambda checked=False, kind=kind, active=active:
-                                     self.change_operation_mode(identities, 'contour' if active and kind != 'contour' else kind))
+            if unassigned:
+                action.triggered.connect(lambda checked=False, kind=kind:
+                                         self.assign_mode_to_unassigned(unassigned, kind=kind))
+            else:
+                action.triggered.connect(lambda checked=False, kind=kind, active=active:
+                                         self.change_operation_mode(identities, 'contour' if active and kind != 'contour' else kind))
         if canvas_style and self.binding.project.configuration['General']['machine_type'] == 'drag_knife':
             return None
         if canvas_style and len(menu.actions()) > before_modes:
@@ -1361,9 +1386,18 @@ class MachiningPanel(QWidget):
             action.setData(('compensation', number))
             action.setCheckable(True)
             action.setChecked(bool(values) and all(value == number for value in values))
-            action.triggered.connect(lambda checked=False, number=number:
-                                     self.change_operation_mode(identities, compensation=number))
+            if unassigned:
+                action.triggered.connect(lambda checked=False, number=number:
+                                         self.assign_mode_to_unassigned(unassigned, compensation=number))
+            else:
+                action.triggered.connect(lambda checked=False, number=number:
+                                         self.change_operation_mode(identities, compensation=number))
         return compensation
+
+    def assign_mode_to_unassigned(self, shapes, kind=None, compensation=None):
+        names = {key: self.kind_text(key) for key in ('contour', 'pocket', 'drill')}
+        tool = self.default_step_tool()
+        return self.execute(lambda: self.commands.assign_mode_to_shapes(shapes, tool, kind, compensation, names))
 
     def change_operation_mode(self, identities, kind=None, compensation=None):
         names = {key: self.kind_text(key) for key in ('contour', 'pocket', 'drill')}
@@ -1386,7 +1420,9 @@ class MachiningPanel(QWidget):
             return
         identities = [item.data(0, ROLE)[1] for item in self.tree.selectedItems()
                       if item.data(0, ROLE)[0] == 'entry']
-        self.add_machining_actions(menu, identities)
+        unassigned = tuple(self.unassigned[int(item.data(0, ROLE)[1])] for item in self.tree.selectedItems()
+                           if item.data(0, ROLE)[0] == 'geometry')
+        self.add_machining_actions(menu, identities, unassigned=() if identities else unassigned)
         menu.addSeparator()
         for text, callback in ((self.tr('Assign machining…'), lambda: self.assign_machining(
                                    identities=tuple(self.selected_entries()), global_position=self.tree.viewport().mapToGlobal(position))),

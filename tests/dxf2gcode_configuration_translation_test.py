@@ -147,6 +147,8 @@ class TestConfigurationTranslations(unittest.TestCase):
                     for value, source in (
                         ('with_compensation', 'Create operations with automatic cutter compensation'),
                         ('without_compensation', 'Create operations without cutter compensation'),
+                        ('disabled_with_compensation', 'Create disabled operations with automatic cutter compensation'),
+                        ('disabled_without_compensation', 'Create disabled operations without cutter compensation'),
                         ('geometry_only', 'Import geometry only'),
                     ):
                         imports.setValue(value)
@@ -158,6 +160,26 @@ class TestConfigurationTranslations(unittest.TestCase):
                         'MyConfig', 'Applies when opening a new DXF. Saved projects restore their own operations.')
                     self.assertTrue(hint)
                     self.assertIn(hint, imports.combobox.toolTip())
+                    auto_enable = application.cfg_window_def['General']['auto_enable_export']
+                    auto_caption = translator.translate(
+                        'MyConfig', 'Automatically enable export for disabled contours:')
+                    self.assertTrue(auto_caption)
+                    self.assertEqual(auto_enable.label.text(), auto_caption)
+                    for value, source in (
+                        ('never', 'Never (manual or when assigning unassigned geometry)'),
+                        ('on_assignment', 'When assigning step, tool, kind or compensation'),
+                        ('on_edit', 'On any machining edit to selected contours'),
+                    ):
+                        auto_enable.setValue(value)
+                        self.assertEqual(auto_enable.getValue(), value)
+                        expected = translator.translate('MyConfig', source)
+                        self.assertTrue(expected)
+                        self.assertEqual(auto_enable.combobox.currentText(), expected)
+                    auto_hint = translator.translate(
+                        'MyConfig',
+                        'Controls whether assigning or editing a disabled contour automatically enables its export checkbox.')
+                    self.assertTrue(auto_hint)
+                    self.assertIn(auto_hint, auto_enable.combobox.toolTip())
                     macro = postprocessor.cfg_window_def['Tool_Change']['return_state']
                     macro.setValue('next_start_at_retract')
                     self.assertEqual(macro.getValue(), 'next_start_at_retract')

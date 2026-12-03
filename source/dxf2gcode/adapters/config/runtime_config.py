@@ -180,7 +180,8 @@ CONFIG_SPEC = str('''
     split_line_segments = boolean(default = False)
     # Automatically enable cutter compensation for all the shapes (G41 & G42)
     automatic_cutter_compensation = boolean(default = False)
-    dxf_import_mode = option('with_compensation', 'without_compensation', 'geometry_only', default = 'without_compensation')
+    dxf_import_mode = option('with_compensation', 'without_compensation', 'disabled_with_compensation', 'disabled_without_compensation', 'geometry_only', default = 'without_compensation')
+    auto_enable_export = option('never', 'on_assignment', 'on_edit', default = 'never')
     # Machine types supported: milling; lathe; drag_knife
     machine_type = option('milling', 'lathe', 'drag_knife', default = 'milling')
     # The unit used for all values in this file

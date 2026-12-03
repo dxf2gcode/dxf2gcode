@@ -133,7 +133,11 @@ class MyDropDownMenu(QMenu):
                     action.triggered.connect(lambda checked=False, operation=operation:
                                              self.editMachiningPaths(panel, identities, operation))
                 self.addSeparator()
-                panel.add_machining_actions(self, identities, canvas_style=True)
+                by_geometry = panel.binding.operations_by_geometry()
+                unassigned = (() if identities or any(by_geometry.get(getattr(s, 'geometry_id', None))
+                                                      for s in self.selectedItems)
+                              else tuple(self.selectedItems))
+                panel.add_machining_actions(self, identities, canvas_style=True, unassigned=unassigned)
                 self.addSeparator()
                 self.addAction(panel.tr('Assign machining…'), lambda checked=False:
                                panel.assign_machining(shapes=self.selectedItems, global_position=position))

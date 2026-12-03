@@ -39,6 +39,14 @@ Gruppe **Ansicht** auf 3D. Der Wechsel zwischen **Draufsicht** und
 Im Reiter **Bearbeitung** besitzen auch die übergeordneten Schritt-Zeilen
 Tristate-Checkboxen für **Export** und **Optimieren**, um alle Einträge eines
 Schritts gemeinsam umzuschalten ([Bearbeitungspanel](../../source/dxf2gcode/presentation/qt/machining_panel.py)).
+Unter **Allgemeine Einstellungen → Fräsen** deckt `dxf_import_mode` alle fünf
+Startvarianten (aktiv/deaktiviert × mit/ohne Korrektur sowie reiner
+Geometrieimport) ab; `auto_enable_export` steuert, ob Zuweisungen oder
+Bearbeitungsänderungen deaktivierte Konturen automatisch für den Export
+aktivieren ([Konfigurationsfelder](../../source/dxf2gcode/presentation/qt/configuration_widgets.py),
+[Bearbeitungsaktionen](../../source/dxf2gcode/application/machining_actions.py)).
+Unzugeordnete Konturen lassen sich im Kontextmenü direkt über Bearbeitungsart
+oder `G40`/`G41`/`G42` einer aktiven Bearbeitung zuweisen.
 Fehlt das 3D-Symbol, unter Optionen/Konfiguration in den allgemeinen
 Einstellungen **3D-Ansicht mit VisPy (Neustart erforderlich)** aktivieren und
 neu starten. Der Renderer benötigt PyQt6 und VisPy; bei einem Startfehler

@@ -152,7 +152,7 @@ class MachiningDrawing:
         self.bind()
 
     @classmethod
-    def capture(cls, layers, config, *, geometry_only=False):
+    def capture(cls, layers, config, *, geometry_only=False, disabled_on_import=False):
         """Migrate effective legacy state, preserving order and uncertain values."""
         project = MachiningProject(configuration=snapshot_configuration(config),
                                    units='mm' if config.metric else 'in')
@@ -174,7 +174,7 @@ class MachiningDrawing:
                         step = MachiningStep(new_id(), layer.name, 'contour', tool_id)
                         project.steps.append(step)
                     step.entries.append(LiteralAction(getattr(shape, 'operation_id', None) or new_id(),
-                                                     shape.name, shape.gcode, not shape.disabled))
+                                                     shape.name, shape.gcode, False if disabled_on_import else not shape.disabled))
                     previous = None  # retain the literal as an optimization/migration boundary
                     continue
                 key = contour_key(shape)
@@ -215,7 +215,7 @@ class MachiningDrawing:
                 conflict = ((shape.Drill, shape.Pocket, shape.cut_cor) if
                             machining_conflict(shape.Drill, shape.Pocket, shape.cut_cor) else ())
                 step.entries.append(MachiningOperation(operation_id, geometry_id, values,
-                    not shape.disabled, shape.send_to_TSP, shape.cw,
+                    False if disabled_on_import else not shape.disabled, shape.send_to_TSP, shape.cw,
                     (local_start.x, local_start.y), conflict))
         project.validate()
         return cls(project, layers)

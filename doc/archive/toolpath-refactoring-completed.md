@@ -2,6 +2,28 @@
 
 Stand: **15.11.2026** (ältere Prüfergebnisse behalten ihren jeweiligen Stand).
 
+## Import-Startvarianten, automatische Export-Aktivierung und Direktzuweisung (03.12.2026)
+
+Das Dropdown **Beim Öffnen einer neuen DXF** deckt nun alle fünf
+Kombinationen ab (aktive oder deaktivierte Bearbeitungen jeweils mit oder ohne
+automatischer Fräserradiuskorrektur sowie **Nur Geometrie importieren**). Das
+neue Dropdown **Export deaktivierter Konturen automatisch aktivieren**
+(`auto_enable_export`) erlaubt die Wahl zwischen **Nie** (Standard),
+**Beim Zuweisen von Schritt, Werkzeug, Bearbeitungsart oder Korrektur** und
+**Bei jeder Bearbeitungsänderung an ausgewählten Konturen** (jeweils inklusive
+Undo/Redo). Im Modus **Nur Geometrie importieren** legen Bearbeitungsart und
+Fräserradiuskorrektur (`G40`/`G41`/`G42`) im Kontextmenü direkt eine aktive
+Bearbeitung an. Deutsch, Französisch und Russisch sind ergänzt und kompiliert.
+[Redaktionshinweis](../documentation-notes/interface-import-projects.md)
+
+**Prüfung:** Fokussierte Tests in `dxf2gcode_config_defaults_test.py`,
+`dxf2gcode_configuration_translation_test.py` (alle Kataloge `de`/`fr`/`ru`),
+`dxf2gcode_machining_gui_test.py` (alle 5 Importmodi, alle 3
+`auto_enable_export`-Modi und Direktzuweisung auf unzugeordneten Konturen)
+sowie `dxf2gcode_machining_actions_test.py` (28 Tests), strikter
+Zensical-Build und Pre-Commit-Fast-Suite unter Windows bestanden. Noch keine
+gesonderte Paket-, Debian-/Linux- oder physische Maschinenabnahme.
+
 ## Raumansichts-Animation, Schritt-Checkboxen und Archiv-Provenienz (02.12.2026)
 
 In VisPy nutzt der Wechsel zwischen Draufsicht und Raumansicht in beide

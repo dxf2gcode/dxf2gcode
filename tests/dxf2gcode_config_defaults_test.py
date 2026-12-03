@@ -19,7 +19,7 @@ import dxf2gcode.bootstrap.runtime_state as g
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = dict(show_disabled_paths=True, live_update_export_route=False,
                 split_line_segments=False, dxf_import_mode='without_compensation',
-                machine_type='milling')
+                auto_enable_export='never', machine_type='milling')
 
 
 class TestConfigDefaults(unittest.TestCase):
@@ -110,7 +110,8 @@ class TestConfigDefaults(unittest.TestCase):
                             self.assertEqual(fresh.var_dict['General'][key],value)
                         individual = {key: not value for key, value in DEFAULTS.items()
                                       if isinstance(value, bool)}
-                        individual.update(machine_type='lathe', dxf_import_mode='geometry_only')
+                        individual.update(machine_type='lathe', dxf_import_mode='disabled_without_compensation',
+                                          auto_enable_export='on_assignment')
                         config.var_dict['General'].update(individual)
                         config.update_config()
                         config.save_varspace()
