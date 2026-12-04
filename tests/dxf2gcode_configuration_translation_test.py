@@ -147,8 +147,6 @@ class TestConfigurationTranslations(unittest.TestCase):
                     for value, source in (
                         ('with_compensation', 'Create operations with automatic cutter compensation'),
                         ('without_compensation', 'Create operations without cutter compensation'),
-                        ('disabled_with_compensation', 'Create disabled operations with automatic cutter compensation'),
-                        ('disabled_without_compensation', 'Create disabled operations without cutter compensation'),
                         ('geometry_only', 'Import geometry only'),
                     ):
                         imports.setValue(value)
@@ -160,15 +158,28 @@ class TestConfigurationTranslations(unittest.TestCase):
                         'MyConfig', 'Applies when opening a new DXF. Saved projects restore their own operations.')
                     self.assertTrue(hint)
                     self.assertIn(hint, imports.combobox.toolTip())
+                    export_import = application.cfg_window_def['General']['enable_export_on_import']
+                    self.assertEqual(
+                        export_import.checkbox.text(),
+                        translator.translate('MyConfig', 'Enable all exports when opening a new DXF'))
+                    self.assertFalse(export_import.checkbox.isEnabled())
+                    imports.setValue('without_compensation')
+                    self.assertTrue(export_import.checkbox.isEnabled())
+                    tsp_mirror = application.cfg_window_def['General']['__default_tsp__']
+                    tsp_target = application.cfg_window_def['Route_Optimisation']['default_TSP']
+                    self.assertEqual(
+                        tsp_mirror.checkbox.text(),
+                        translator.translate('MyConfig', 'Enable optimization for new operations by default'))
+                    self.assertEqual(tsp_mirror.checkbox.text(), tsp_target.checkbox.text())
                     auto_enable = application.cfg_window_def['General']['auto_enable_export']
                     auto_caption = translator.translate(
-                        'MyConfig', 'Automatically enable export for disabled contours:')
+                        'MyConfig', 'Re-enable disabled export automatically:')
                     self.assertTrue(auto_caption)
                     self.assertEqual(auto_enable.label.text(), auto_caption)
                     for value, source in (
-                        ('never', 'Never (manual or when assigning unassigned geometry)'),
+                        ('never', 'Never'),
                         ('on_assignment', 'When assigning step, tool, kind or compensation'),
-                        ('on_edit', 'On any machining edit to selected contours'),
+                        ('on_edit', 'On any parameter edit'),
                     ):
                         auto_enable.setValue(value)
                         self.assertEqual(auto_enable.getValue(), value)
@@ -177,7 +188,7 @@ class TestConfigurationTranslations(unittest.TestCase):
                         self.assertEqual(auto_enable.combobox.currentText(), expected)
                     auto_hint = translator.translate(
                         'MyConfig',
-                        'Controls whether assigning or editing a disabled contour automatically enables its export checkbox.')
+                        'Controls whether assigning or editing a disabled contour automatically enables its export checkbox. Unassigned contours always become active when assigned.')
                     self.assertTrue(auto_hint)
                     self.assertIn(auto_hint, auto_enable.combobox.toolTip())
                     macro = postprocessor.cfg_window_def['Tool_Change']['return_state']

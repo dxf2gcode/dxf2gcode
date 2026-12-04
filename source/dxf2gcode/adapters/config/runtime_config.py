@@ -180,7 +180,8 @@ CONFIG_SPEC = str('''
     split_line_segments = boolean(default = False)
     # Automatically enable cutter compensation for all the shapes (G41 & G42)
     automatic_cutter_compensation = boolean(default = False)
-    dxf_import_mode = option('with_compensation', 'without_compensation', 'disabled_with_compensation', 'disabled_without_compensation', 'geometry_only', default = 'without_compensation')
+    dxf_import_mode = option('with_compensation', 'without_compensation', 'geometry_only', default = 'without_compensation')
+    enable_export_on_import = boolean(default = True)
     auto_enable_export = option('never', 'on_assignment', 'on_edit', default = 'never')
     # Machine types supported: milling; lathe; drag_knife
     machine_type = option('milling', 'lathe', 'drag_knife', default = 'milling')
@@ -611,6 +612,11 @@ class MyConfig(object):
                 if 'dxf_import_mode' not in general and 'automatic_cutter_compensation' in general:
                     old_compensation = Validator().check('boolean', general['automatic_cutter_compensation'])
                     general['dxf_import_mode'] = 'with_compensation' if old_compensation else 'without_compensation'
+                    migrated = True
+                if general.get('dxf_import_mode') in ('disabled_with_compensation', 'disabled_without_compensation'):
+                    general['dxf_import_mode'] = ('with_compensation'
+                        if general['dxf_import_mode'] == 'disabled_with_compensation' else 'without_compensation')
+                    general['enable_export_on_import'] = False
                     migrated = True
                 if 'mode3d' in general:
                     general.pop('mode3d')

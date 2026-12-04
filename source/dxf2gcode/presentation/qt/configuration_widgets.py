@@ -12,6 +12,7 @@ from dxf2gcode.presentation.qt.configwindow import (
     CfgCheckBox,
     CfgComboBox,
     CfgDoubleSpinBox,
+    CfgDummy,
     CfgLineEdit,
     CfgListEdit,
     CfgNote,
@@ -21,6 +22,10 @@ from dxf2gcode.presentation.qt.configwindow import (
     CfgTableToolParameters,
     CfgTextEdit,
 )
+
+
+class _LinkedCheckBox(CfgCheckBox, CfgDummy):
+    """Mirror a checkbox from another config section without duplicating its key."""
 
 
 def build_application_config_widgets(config):
@@ -70,14 +75,14 @@ def build_application_config_widgets(config):
             ("dxf_import_mode", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "When opening a new DXF:")), item_labels={
                 "with_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create operations with automatic cutter compensation")),
                 "without_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create operations without cutter compensation")),
-                "disabled_with_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create disabled operations with automatic cutter compensation")),
-                "disabled_without_compensation": tr(QT_TRANSLATE_NOOP('MyConfig', "Create disabled operations without cutter compensation")),
                 "geometry_only": tr(QT_TRANSLATE_NOOP('MyConfig', "Import geometry only")),
             })),
-            ("auto_enable_export", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Automatically enable export for disabled contours:")), item_labels={
-                "never": tr(QT_TRANSLATE_NOOP('MyConfig', "Never (manual or when assigning unassigned geometry)")),
+            ("enable_export_on_import", CfgCheckBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Enable all exports when opening a new DXF")))),
+            ("__default_tsp__", _LinkedCheckBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Enable optimization for new operations by default")))),
+            ("auto_enable_export", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Re-enable disabled export automatically:")), item_labels={
+                "never": tr(QT_TRANSLATE_NOOP('MyConfig', "Never")),
                 "on_assignment": tr(QT_TRANSLATE_NOOP('MyConfig', "When assigning step, tool, kind or compensation")),
-                "on_edit": tr(QT_TRANSLATE_NOOP('MyConfig', "On any machining edit to selected contours")),
+                "on_edit": tr(QT_TRANSLATE_NOOP('MyConfig', "On any parameter edit")),
             })),
             ("machine_type", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Machine type:")), item_labels={
                 "milling": tr(QT_TRANSLATE_NOOP('MyConfig', "Milling")), "lathe": tr(QT_TRANSLATE_NOOP('MyConfig', "Lathe")),
@@ -175,7 +180,7 @@ def build_application_config_widgets(config):
         ("Route_Optimisation", OrderedDict([
             ("__section_title__", tr(QT_TRANSLATE_NOOP('MyConfig', "Output settings"))),
             ("__subtitle__", CfgSubtitle(tr(QT_TRANSLATE_NOOP('MyConfig', "TSP optimizer")))),
-            ("default_TSP", CfgCheckBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Allow optimization for new shapes")))),
+            ("default_TSP", CfgCheckBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Enable optimization for new operations by default")))),
             ("TSP_shape_order", CfgComboBox(tr(QT_TRANSLATE_NOOP('MyConfig', "Optimizer behaviour:")), item_labels={
                 "CONSTRAIN_ORDER_ONLY": tr(QT_TRANSLATE_NOOP('MyConfig', "Keep fixed shapes in relative order")),
                 "CONSTRAIN_PLACE_AFTER": tr(QT_TRANSLATE_NOOP('MyConfig', "Place optimized shapes after fixed shapes")),
@@ -239,9 +244,10 @@ def build_application_config_widgets(config):
         ('General', 'live_update_export_route'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Show the export connections and keep them up to date after changes.')),
         ('General', 'split_line_segments'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Used when importing DXF line segments. Saved projects retain their own import settings.')),
         ('General', 'dxf_import_mode'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Applies when opening a new DXF. Saved projects restore their own operations.')),
-        ('General', 'auto_enable_export'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Controls whether assigning or editing a disabled contour automatically enables its export checkbox.')),
+        ('General', 'enable_export_on_import'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Applies when operations are created from a new DXF. In geometry-only mode, contours start unassigned without export.')),
+        ('General', 'auto_enable_export'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Controls whether assigning or editing a disabled contour automatically enables its export checkbox. Unassigned contours always become active when assigned.')),
         ('General', 'machine_type'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Applies the machine type to the current drawing and saves it for new sessions. The drawing is rebuilt without restarting the application.')),
-        ('Route_Optimisation', 'default_TSP'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Initial optimization permission for new contours. Existing contour permissions are not reset by opening this dialog.')),
+        ('Route_Optimisation', 'default_TSP'): tr(QT_TRANSLATE_NOOP('MyConfig', 'Initial optimization permission for new operations (both on DXF import and when assigning unassigned contours).')),
     }
     for (section, key), explanation in explanations.items():
         control = widgets[section][key]
@@ -257,6 +263,33 @@ def build_application_config_widgets(config):
             for widget in section.values():
                 if isinstance(widget, CfgDoubleSpinBox):
                     widget.spinbox.display_config = config
+    import_widget = widgets['General']['dxf_import_mode']
+    import_combo = import_widget.combobox
+    export_checkbox = widgets['General']['enable_export_on_import'].checkbox
+    def update_export_checkbox():
+        export_checkbox.setEnabled(import_combo.currentData() != 'geometry_only')
+    import_combo.currentIndexChanged.connect(update_export_checkbox)
+    original_import_set = import_widget.setValue
+    def set_import_value(value):
+        original_import_set(value)
+        update_export_checkbox()
+    import_widget.setValue = set_import_value
+    update_export_checkbox()
+    tsp_target = widgets['Route_Optimisation']['default_TSP']
+    tsp_mirror = widgets['General']['__default_tsp__']
+    tsp_mirror.setDescription(tsp_target._description)
+    tsp_mirror.setDefaultHint(tsp_target._default_hint)
+    def sync_tsp_mirror(checked):
+        with QtCore.QSignalBlocker(tsp_mirror.checkbox):
+            tsp_mirror.checkbox.setChecked(checked)
+    tsp_target.checkbox.toggled.connect(sync_tsp_mirror)
+    tsp_mirror.checkbox.toggled.connect(tsp_target.checkbox.setChecked)
+    original_tsp_set = tsp_target.setValue
+    def set_tsp_value(value):
+        original_tsp_set(value)
+        sync_tsp_mirror(tsp_target.checkbox.isChecked())
+    tsp_target.setValue = set_tsp_value
+    sync_tsp_mirror(tsp_target.checkbox.isChecked())
     return widgets
 
 

@@ -19,7 +19,8 @@ import dxf2gcode.bootstrap.runtime_state as g
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = dict(show_disabled_paths=True, live_update_export_route=False,
                 split_line_segments=False, dxf_import_mode='without_compensation',
-                auto_enable_export='never', machine_type='milling')
+                enable_export_on_import=True, auto_enable_export='never',
+                machine_type='milling')
 
 
 class TestConfigDefaults(unittest.TestCase):
@@ -39,6 +40,15 @@ class TestConfigDefaults(unittest.TestCase):
                 loaded = MyConfig()
                 self.assertEqual(loaded.vars.General.dxf_import_mode, 'geometry_only')
                 self.assertEqual(loaded.vars.General.automatic_cutter_compensation, enabled)
+        for old_mode, new_mode in (('disabled_with_compensation', 'with_compensation'),
+                                   ('disabled_without_compensation', 'without_compensation')):
+            with tempfile.TemporaryDirectory() as folder, patch.object(g, 'folder', folder):
+                config = MyConfig()
+                config.var_dict['General']['dxf_import_mode'] = old_mode
+                config.save_varspace()
+                loaded = MyConfig()
+                self.assertEqual(loaded.vars.General.dxf_import_mode, new_mode)
+                self.assertFalse(loaded.vars.General.enable_export_on_import)
 
     def test_tab_placement_defaults_and_persistence(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(g, 'folder', folder):
@@ -110,7 +120,7 @@ class TestConfigDefaults(unittest.TestCase):
                             self.assertEqual(fresh.var_dict['General'][key],value)
                         individual = {key: not value for key, value in DEFAULTS.items()
                                       if isinstance(value, bool)}
-                        individual.update(machine_type='lathe', dxf_import_mode='disabled_without_compensation',
+                        individual.update(machine_type='lathe', dxf_import_mode='geometry_only',
                                           auto_enable_export='on_assignment')
                         config.var_dict['General'].update(individual)
                         config.update_config()

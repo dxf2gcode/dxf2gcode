@@ -2,6 +2,32 @@
 
 Stand: **15.11.2026** (ältere Prüfergebnisse behalten ihren jeweiligen Stand).
 
+## Klare Import-/Export-/Optimierungs-Schalter und lesbare Dropdowns (04.12.2026)
+
+Unter **Allgemeine Einstellungen → Fräsen** ist `dxf_import_mode` wieder auf
+die drei Kernfälle reduziert (`with_compensation`, `without_compensation`,
+`geometry_only`), ergänzt durch die eigene Checkbox `enable_export_on_import`
+(**Alle Exporte beim Öffnen einer neuen DXF aktivieren**; bei reinem
+Geometrieimport deaktiviert). Bestehende `dev18`-Profile mit `disabled_*`
+werden beim Laden automatisch migriert. Der Schalter
+`Route_Optimisation.default_TSP` (**Optimieren für neue Bearbeitungen
+standardmäßig aktivieren**) steht über eine verknüpfte Checkbox zusätzlich
+direkt darunter und gilt nun auch beim Zuweisen unzugeordneter Konturen in
+`_assign()`. `CfgComboBox` passt Feld- und Popup-Breite an den längsten
+Eintrag an (`_PopupComboBox` mit `AdjustToContents`), und
+`auto_enable_export` verwendet kürzere, eindeutige Texte. Deutsch, Französisch
+und Russisch sind aktualisiert und kompiliert.
+[Redaktionshinweis](../documentation-notes/interface-import-projects.md)
+
+**Prüfung:** Fokussierte Tests in `dxf2gcode_config_defaults_test.py`
+(inkl. Profil-Migration von `disabled_*`),
+`dxf2gcode_configuration_translation_test.py` (`de`/`fr`/`ru` inkl.
+Checkbox-Deaktivierung und verknüpftem TSP-Schalter) und
+`dxf2gcode_machining_gui_test.py` (alle Import-/Export-Kombinationen und
+`default_TSP`-Übernahme in `_assign()`), strikter Zensical-Build und
+Pre-Commit-Fast-Suite unter Windows bestanden. Noch keine gesonderte Paket-,
+Debian-/Linux- oder physische Maschinenabnahme.
+
 ## Import-Startvarianten, automatische Export-Aktivierung und Direktzuweisung (03.12.2026)
 
 Das Dropdown **Beim Öffnen einer neuen DXF** deckt nun alle fünf

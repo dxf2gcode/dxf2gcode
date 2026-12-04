@@ -39,11 +39,14 @@ Gruppe **Ansicht** auf 3D. Der Wechsel zwischen **Draufsicht** und
 Im Reiter **Bearbeitung** besitzen auch die übergeordneten Schritt-Zeilen
 Tristate-Checkboxen für **Export** und **Optimieren**, um alle Einträge eines
 Schritts gemeinsam umzuschalten ([Bearbeitungspanel](../../source/dxf2gcode/presentation/qt/machining_panel.py)).
-Unter **Allgemeine Einstellungen → Fräsen** deckt `dxf_import_mode` alle fünf
-Startvarianten (aktiv/deaktiviert × mit/ohne Korrektur sowie reiner
-Geometrieimport) ab; `auto_enable_export` steuert, ob Zuweisungen oder
-Bearbeitungsänderungen deaktivierte Konturen automatisch für den Export
-aktivieren ([Konfigurationsfelder](../../source/dxf2gcode/presentation/qt/configuration_widgets.py),
+Unter **Allgemeine Einstellungen → Fräsen** wählt `dxf_import_mode` eine der drei
+Startvarianten (mit/ohne Korrektur oder reiner Geometrieimport);
+`enable_export_on_import` steuert, ob dabei angelegte Bearbeitungen sofort für
+den Export aktiviert sind, und `Route_Optimisation.default_TSP` steht direkt
+darunter (gilt auch beim Zuweisen unzugeordneter Konturen über `_assign()`).
+`auto_enable_export` steuert, ob Zuweisungen oder Parameteränderungen
+deaktivierte Konturen automatisch für den Export reaktivieren
+([Konfigurationsfelder](../../source/dxf2gcode/presentation/qt/configuration_widgets.py),
 [Bearbeitungsaktionen](../../source/dxf2gcode/application/machining_actions.py)).
 Unzugeordnete Konturen lassen sich im Kontextmenü direkt über Bearbeitungsart
 oder `G40`/`G41`/`G42` einer aktiven Bearbeitung zuweisen.

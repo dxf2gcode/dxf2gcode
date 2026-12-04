@@ -2187,32 +2187,32 @@ After you close the configuration window, DXF2GCODE will restart with an empty w
         <translation>Импортировать только геометрию</translation>
     </message>
     <message>
-        <source>Create disabled operations with automatic cutter compensation</source>
-        <translation>Создавать отключённые обработки с автоматической компенсацией инструмента</translation>
+        <source>Enable all exports when opening a new DXF</source>
+        <translation>Включать экспорт для всех контуров при открытии нового DXF</translation>
     </message>
     <message>
-        <source>Create disabled operations without cutter compensation</source>
-        <translation>Создавать отключённые обработки без компенсации инструмента</translation>
+        <source>Applies when operations are created from a new DXF. In geometry-only mode, contours start unassigned without export.</source>
+        <translation>Применяется при создании обработок из нового DXF. В режиме «только геометрия» контуры создаются неназначенными без экспорта.</translation>
     </message>
     <message>
-        <source>Automatically enable export for disabled contours:</source>
-        <translation>Автоматически включать экспорт отключённых контуров:</translation>
+        <source>Re-enable disabled export automatically:</source>
+        <translation>Автоматически включать отключённый экспорт:</translation>
     </message>
     <message>
-        <source>Never (manual or when assigning unassigned geometry)</source>
-        <translation>Никогда (вручную или при назначении неназначенной геометрии)</translation>
+        <source>Never</source>
+        <translation>Никогда</translation>
     </message>
     <message>
         <source>When assigning step, tool, kind or compensation</source>
         <translation>При назначении этапа, инструмента, типа или компенсации</translation>
     </message>
     <message>
-        <source>On any machining edit to selected contours</source>
-        <translation>При любом изменении обработки выбранных контуров</translation>
+        <source>On any parameter edit</source>
+        <translation>При любом изменении параметра</translation>
     </message>
     <message>
-        <source>Controls whether assigning or editing a disabled contour automatically enables its export checkbox.</source>
-        <translation>Определяет, включает ли назначение или изменение отключённого контура флажок его экспорта автоматически.</translation>
+        <source>Controls whether assigning or editing a disabled contour automatically enables its export checkbox. Unassigned contours always become active when assigned.</source>
+        <translation>Определяет, включает ли назначение или изменение отключённого контура флажок его экспорта автоматически. Неназначенные контуры всегда активируются при назначении.</translation>
     </message>
     <message>
         <source>Applies when opening a new DXF. Saved projects restore their own operations.</source>
@@ -2903,8 +2903,8 @@ You have to delete (or carefully edit) the configuration file "{2}" to solve the
         <translation type="obsolete">Тип станка при запуске:</translation>
     </message>
     <message>
-        <source>Allow optimization for new shapes</source>
-        <translation>Разрешать оптимизацию новых контуров</translation>
+        <source>Enable optimization for new operations by default</source>
+        <translation>Включать оптимизацию для новых обработок по умолчанию</translation>
     </message>
     <message>
         <source>Initial visibility of disabled contours. The View menu can change visibility for the current session.</source>
@@ -2927,8 +2927,8 @@ You have to delete (or carefully edit) the configuration file "{2}" to solve the
         <translation type="obsolete">Тип станка при запуске. Меню станка или загруженный проект может выбрать другой режим для текущего чертежа.</translation>
     </message>
     <message>
-        <source>Initial optimization permission for new contours. Existing contour permissions are not reset by opening this dialog.</source>
-        <translation>Начальное разрешение оптимизации новых контуров. Открытие этого окна не сбрасывает разрешения существующих контуров.</translation>
+        <source>Initial optimization permission for new operations (both on DXF import and when assigning unassigned contours).</source>
+        <translation>Начальное разрешение оптимизации новых обработок (как при импорте DXF, так и при назначении неназначенных контуров).</translation>
     </message>
     <message>
         <source>On</source>

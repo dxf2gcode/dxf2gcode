@@ -1401,8 +1401,10 @@ class MainWindow(QMainWindow):
         self.enableToolbarButtons()
 
         geometry_only = dxf_import_mode == 'geometry_only'
-        disabled_on_import = dxf_import_mode in ('disabled_with_compensation', 'disabled_without_compensation')
-        with_compensation = dxf_import_mode in ('with_compensation', 'disabled_with_compensation')
+        disabled_on_import = (
+            dxf_import_mode is not None and not geometry_only
+            and not g.config.var_dict['General'].get('enable_export_on_import', True))
+        with_compensation = dxf_import_mode == 'with_compensation'
         if self.d2g.machining_drawing is None and not geometry_only:
             self.automaticCutterCompensation(
                 enabled=None if dxf_import_mode is None else with_compensation)

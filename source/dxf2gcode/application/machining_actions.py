@@ -302,13 +302,15 @@ class MachiningCommands:
             raise ValueError('Invalid or foreign geometry selection')
         assigned = []
         errors = []
+        default_optimize = bool(project.configuration.get('Route_Optimisation', {}).get('default_TSP', False))
         for shape in shapes:
             identity = getattr(shape, 'geometry_id', None)
             if identity not in project.geometries or self.binding.sources.get(identity) is not shape:
                 identity = new_id()
                 project.geometries[identity] = GeometryReference(identity, *contour_key(shape))
             start = shape.geos[0].get_start_end_points(True)
-            entry = MachiningOperation(new_id(), identity, clockwise=shape.cw, start=(start.x, start.y))
+            entry = MachiningOperation(new_id(), identity, optimize=default_optimize,
+                                       clockwise=shape.cw, start=(start.x, start.y))
             # The transaction has not yet rebound newly registered contours.
             sources = self.binding.sources
             self.binding.sources = dict(sources, **{identity: shape})

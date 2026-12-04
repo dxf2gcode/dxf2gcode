@@ -1365,6 +1365,16 @@ class CfgTextEdit(CfgBase):
         self.textedit.blockSignals(False)
 
 
+class _PopupComboBox(QComboBox):
+    """Expand the popup list to fit the widest item label without truncation."""
+
+    def showPopup(self):
+        view = self.view()
+        text_width = view.sizeHintForColumn(self.modelColumn())
+        view.setMinimumWidth(max(self.width(), text_width + 2 * view.frameWidth() + 16))
+        super().showPopup()
+
+
 class CfgComboBox(CfgBase):
     """
     Subclassed QComboBox to match our needs.
@@ -1391,10 +1401,9 @@ class CfgComboBox(CfgBase):
 
         self.label = QLabel(text, parent)
 
-        self.combobox = QComboBox(parent)
+        self.combobox = _PopupComboBox(parent)
         self.combobox.setMinimumWidth(200)  # Provide better alignment with other items
-        self.combobox.setMinimumContentsLength(16)
-        self.combobox.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combobox.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.combobox.currentTextChanged.connect(lambda _text: self._refresh_hover_help())
 
         layout = QHBoxLayout(parent)

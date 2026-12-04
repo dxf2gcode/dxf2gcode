@@ -129,10 +129,13 @@ def worker():
         assert window.load()
         assert window.d2g.machining_drawing is not binding
         panel = window.machining_panel
-        for mode in ('with_compensation', 'without_compensation',
-                     'disabled_with_compensation', 'disabled_without_compensation',
-                     'geometry_only'):
+        for mode, enable_export in (('with_compensation', True),
+                                    ('without_compensation', True),
+                                    ('with_compensation', False),
+                                    ('without_compensation', False),
+                                    ('geometry_only', True)):
             g.config.var_dict['General']['dxf_import_mode'] = mode
+            g.config.var_dict['General']['enable_export_on_import'] = enable_export
             g.config.update_config()
             window.filename = str(path)
             assert window.load()
@@ -144,14 +147,23 @@ def worker():
                            for shape in panel.unassigned)
                 empty_project = folder / 'geometry-only.d2g'
                 empty_project.write_text(window.d2g.export_current(), encoding='utf-8')
-                # Direct mode/compensation assignment on unassigned contour creates an active operation.
+                # Direct mode/compensation assignment on unassigned contour creates an active operation
+                # and inherits Route_Optimisation.default_TSP.
+                g.config.var_dict['Route_Optimisation']['default_TSP'] = True
+                g.config.update_config()
+                window.filename = str(path)
+                assert window.load()
                 assert panel.assign_mode_to_unassigned((panel.unassigned[0],), compensation=41)
                 assert len(panel.binding.project.steps) == 1
                 created = panel.binding.project.steps[0].entries[0]
-                assert created.enabled and created.overrides.get('cut_cor') == 41
+                assert created.enabled and created.optimize and created.overrides.get('cut_cor') == 41
                 assert len(panel.unassigned) == 1
                 panel.undo()
                 assert not panel.binding.project.steps and len(panel.unassigned) == 2
+                g.config.var_dict['Route_Optimisation']['default_TSP'] = False
+                g.config.update_config()
+                window.filename = str(path)
+                assert window.load()
                 def accept_step(dialog):
                     assert any(hasattr(combo.currentData(), 'tool_nr')
                                for combo in dialog.findChildren(QComboBox))
@@ -159,21 +171,20 @@ def worker():
                 with patch.object(QDialog, 'exec', new=accept_step):
                     panel.from_selection(shapes=[panel.unassigned[0]])
                 assert len(panel.binding.project.steps[0].entries) == 1
+                assert not panel.binding.project.steps[0].entries[0].optimize
                 assert len(panel.unassigned) == 1
             else:
                 codes = {project.resolve(step, entry)[0]['cut_cor']
                          for step in project.steps for entry in step.entries}
                 enabled_states = {entry.enabled for step in project.steps for entry in step.entries}
-                if mode in ('with_compensation', 'disabled_with_compensation'):
+                if mode == 'with_compensation':
                     assert codes and codes <= {41, 42}
                 else:
                     assert codes == {40}
-                if mode.startswith('disabled_'):
-                    assert enabled_states == {False}
-                else:
-                    assert enabled_states == {True}
+                assert enabled_states == {enable_export}
         # Verify auto_enable_export modes ('never', 'on_assignment', 'on_edit').
-        g.config.var_dict['General']['dxf_import_mode'] = 'disabled_without_compensation'
+        g.config.var_dict['General']['dxf_import_mode'] = 'without_compensation'
+        g.config.var_dict['General']['enable_export_on_import'] = False
         g.config.var_dict['General']['auto_enable_export'] = 'never'
         g.config.update_config()
         window.filename = str(path)
@@ -196,6 +207,7 @@ def worker():
         assert panel.binding.project.steps[0].entries[0].enabled
         panel.undo()
         assert not panel.binding.project.steps[0].entries[0].enabled
+        g.config.var_dict['General']['enable_export_on_import'] = True
         g.config.var_dict['General']['auto_enable_export'] = 'never'
         g.config.update_config()
         window.loadProject(str(project_path))

@@ -1961,32 +1961,32 @@ Après la fermeture de la configuration, DXF2GCODE redémarrera avec une fenêtr
         <translation>Importer uniquement la géométrie</translation>
     </message>
     <message>
-        <source>Create disabled operations with automatic cutter compensation</source>
-        <translation>Créer des opérations désactivées avec compensation automatique d'outil</translation>
+        <source>Enable all exports when opening a new DXF</source>
+        <translation>Activer tous les exports à l'ouverture d'un nouveau DXF</translation>
     </message>
     <message>
-        <source>Create disabled operations without cutter compensation</source>
-        <translation>Créer des opérations désactivées sans compensation d'outil</translation>
+        <source>Applies when operations are created from a new DXF. In geometry-only mode, contours start unassigned without export.</source>
+        <translation>S'applique lorsque des opérations sont créées depuis un nouveau DXF. En mode géométrie uniquement, les contours commencent non affectés sans export.</translation>
     </message>
     <message>
-        <source>Automatically enable export for disabled contours:</source>
-        <translation>Activer automatiquement l'export des contours désactivés :</translation>
+        <source>Re-enable disabled export automatically:</source>
+        <translation>Réactiver automatiquement l'export désactivé :</translation>
     </message>
     <message>
-        <source>Never (manual or when assigning unassigned geometry)</source>
-        <translation>Jamais (manuel ou lors de l'affectation d'une géométrie non affectée)</translation>
+        <source>Never</source>
+        <translation>Jamais</translation>
     </message>
     <message>
         <source>When assigning step, tool, kind or compensation</source>
         <translation>Lors de l'affectation d'étape, outil, type ou compensation</translation>
     </message>
     <message>
-        <source>On any machining edit to selected contours</source>
-        <translation>Lors de toute modification d'usinage des contours sélectionnés</translation>
+        <source>On any parameter edit</source>
+        <translation>Lors de toute modification de paramètre</translation>
     </message>
     <message>
-        <source>Controls whether assigning or editing a disabled contour automatically enables its export checkbox.</source>
-        <translation>Détermine si l'affectation ou la modification d'un contour désactivé active automatiquement sa case d'export.</translation>
+        <source>Controls whether assigning or editing a disabled contour automatically enables its export checkbox. Unassigned contours always become active when assigned.</source>
+        <translation>Détermine si l'affectation ou la modification d'un contour désactivé active automatiquement sa case d'export. Les contours non affectés deviennent toujours actifs lors de l'affectation.</translation>
     </message>
     <message>
         <source>Applies when opening a new DXF. Saved projects restore their own operations.</source>
@@ -2672,8 +2672,8 @@ Vous devez détruire(ou éditer soigneusement) le fichier de configuration "{2}"
         <translation type="obsolete">Type de machine au démarrage :</translation>
     </message>
     <message>
-        <source>Allow optimization for new shapes</source>
-        <translation>Autoriser l’optimisation des nouveaux contours</translation>
+        <source>Enable optimization for new operations by default</source>
+        <translation>Activer par défaut l’optimisation pour les nouvelles opérations</translation>
     </message>
     <message>
         <source>Initial visibility of disabled contours. The View menu can change visibility for the current session.</source>
@@ -2696,8 +2696,8 @@ Vous devez détruire(ou éditer soigneusement) le fichier de configuration "{2}"
         <translation type="obsolete">Type de machine au démarrage. Le menu Machine ou un projet chargé peut choisir un autre mode pour le dessin actuel.</translation>
     </message>
     <message>
-        <source>Initial optimization permission for new contours. Existing contour permissions are not reset by opening this dialog.</source>
-        <translation>Autorisation initiale d’optimisation des nouveaux contours. L’ouverture de ce dialogue ne réinitialise pas les autorisations existantes.</translation>
+        <source>Initial optimization permission for new operations (both on DXF import and when assigning unassigned contours).</source>
+        <translation>Autorisation initiale d’optimisation des nouvelles opérations (à l’import DXF comme lors de l’affectation de contours non affectés).</translation>
     </message>
     <message>
         <source>On</source>
